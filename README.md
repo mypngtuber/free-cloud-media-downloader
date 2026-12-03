@@ -103,7 +103,7 @@ Run on a residential IP on 2026-12-03 (same engine that ships here):
 | --- | --- | --- | --- |
 | Archive.org (Big Buck Bunny, CC) | `COMPLETED` in 49.8 s | 61,878,609 bytes | `ftyp` MP4 magic; H.264 640×360 via ffprobe |
 | YouTube (Blender, CC-BY), residential IP | `COMPLETED` in 20.6 s | 25,581,751 bytes | `ftyp` MP4 magic; AV1 640×360 via ffprobe |
-| YouTube, cloud IP (GitHub Actions, Azure `52.173.219.195`) | `YOUTUBE_ACCESS_BLOCKED` | — | metadata and download both exit 1: “Sign in to confirm you're not a bot” |
+| YouTube, cloud IP (GitHub Actions, Azure) | `YOUTUBE_ACCESS_BLOCKED` | — | two runners (`52.173.219.195`, `68.220.155.128`): metadata and download both exit 1, “Sign in to confirm you're not a bot” |
 | Archive.org, same cloud IP | `COMPLETED` | 59 MB | authorized media still works from the data center |
 | Browser E2E (headless Chrome) | `COMPLETED` | link visible | preview → 360p → job → download; Arabic/RTL verified |
 | API suite | 9 passed | — | auth, validation, SSRF, job lifecycle, expiry, rate limit, delete |
@@ -120,8 +120,8 @@ successfully from a residential IP. Whether YouTube accepts the deployed cloud I
 source-side decision and can change. On **2026-12-03**, a GitHub Actions runner on Azure
 (`52.173.219.195`) received “Sign in to confirm you're not a bot” for both metadata and the
 download, while Archive.org downloaded successfully on the same runner. That reproduces the
-original data-center failure. Test any new IP with `.github/workflows/cloud-diagnose.yml`; do
-not assume another provider fixes it.
+original data-center failure. A second runner (`68.220.155.128`) behaved the same way. Test any
+new IP with `.github/workflows/cloud-diagnose.yml`; do not assume another provider fixes it.
 
 Archive.org, Blender, Wikimedia, and direct files on allowlisted hosts are the reliable
 authorized sources for a cloud IP.

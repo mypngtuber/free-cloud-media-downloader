@@ -4,6 +4,7 @@
   const cfg = window.APP_CONFIG || {};
   const API_BASE = String(cfg.apiBase || "").replace(/\/+$/, "");
   const API_KEY = cfg.clientKey || "public-demo-key";
+  const BACKEND_MISSING = !API_BASE && /\.github\.io$/i.test(location.hostname);
   const $ = (selector) => document.querySelector(selector);
 
   const I18N = {
@@ -13,6 +14,7 @@
       heroTitle: "Download public media from the cloud.",
       heroSubtitle: "Paste an authorized public link. A free cloud worker downloads it, then gives you a temporary link. No local processing, no paid services.",
       heroNote: "The download runs on a free cloud server, not on your computer or internet connection.",
+      backendMissing: "The free backend is not deployed yet. The frontend and API code are ready; follow docs/DEPLOYMENT.md and set API_BASE_URL. Downloads will fail until then.",
       downloadForm: "Download form",
       urlLabel: "Media URL",
       urlPlaceholder: "https://www.youtube.com/watch?v=…",
@@ -105,6 +107,7 @@
       heroTitle: "حمّل الوسائط العامة من السحابة.",
       heroSubtitle: "الصق رابطاً عاماً مصرّحاً به. يقوم عامل سحابي مجاني بتحميله ثم يمنحك رابطاً مؤقتاً. لا معالجة على جهازك ولا خدمات مدفوعة.",
       heroNote: "يتم التحميل على خادم سحابي مجاني، وليس على حاسوبك أو اتصالك بالإنترنت.",
+      backendMissing: "لم يُنشر الخادم المجاني بعد. الواجهة وكود API جاهزان؛ راجع docs/DEPLOYMENT.md واضبط API_BASE_URL. سيفشل التحميل حتى ذلك الحين.",
       downloadForm: "نموذج التحميل",
       urlLabel: "رابط الوسائط",
       urlPlaceholder: "https://www.youtube.com/watch?v=…",
@@ -200,6 +203,7 @@
     previewBtn: $("#preview-btn"),
     downloadBtn: $("#download-btn"),
     platform: $("#platform-badge"),
+    backendBanner: $("#backend-banner"),
     error: $("#error-message"),
     statusRegion: $("#status-region"),
     previewCard: $("#preview-card"),
@@ -262,6 +266,7 @@
     });
     els.langLabel.textContent = lang === "ar" ? "English" : "العربية";
     els.langToggle.setAttribute("aria-label", lang === "ar" ? "Switch to English" : "التبديل إلى العربية");
+    els.backendBanner.hidden = !BACKEND_MISSING;
     if (lastPreview) renderPreview(lastPreview);
     if (lastJob) renderJob(lastJob);
     renderRecent();
