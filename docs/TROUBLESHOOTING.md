@@ -11,6 +11,10 @@ Facts established during this project:
 - The original failure came from an **AWS data-center IP**.
 - The engine itself is correct: a residential-IP test downloaded and merged a Creative Commons
   YouTube video (640×360, 25,581,751 bytes, valid MP4).
+- On **2026-12-03**, a GitHub Actions runner on Azure (`52.173.219.195`) got
+  `Sign in to confirm you're not a bot` for both metadata and download, while Archive.org
+  downloaded successfully on that same runner. Data-center blocking is reproducible and is not
+  fixed by the engine or by the site.
 - YouTube now strongly recommends `yt-dlp-ejs` plus a JavaScript runtime (Deno) for full support.
   This project installs Deno in the Docker image but does not require it for non-YouTube sources.
 

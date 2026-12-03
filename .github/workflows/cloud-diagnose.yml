@@ -15,8 +15,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install yt-dlp
-        run: pip install yt-dlp
+      - name: Install FFmpeg and yt-dlp
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          pip install yt-dlp
       - name: Test authorized media from this cloud IP
         run: bash scripts/cloud_diagnose.sh
       - name: Upload diagnostic logs

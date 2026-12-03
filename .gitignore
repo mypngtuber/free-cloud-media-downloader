@@ -19,5 +19,8 @@ frontend/config.local.js
 .DS_Store
 Thumbs.db
 
+# Local screenshots
+shots/
+
 # Logs
 *.log
