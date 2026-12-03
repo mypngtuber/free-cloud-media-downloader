@@ -135,7 +135,14 @@ def summarize(info: dict) -> dict:
         acodec = fmt.get("acodec")
         if ext in ("mhtml", "none", ""):
             continue
-        if vcodec in (None, "none") and acodec in (None, "none"):
+        # Some extractors (Archive.org) omit codec names but still expose a real
+        # file with a height and size. Keep those; only drop metadata-less entries.
+        if (
+            vcodec in (None, "none")
+            and acodec in (None, "none")
+            and not fmt.get("height")
+            and not (fmt.get("filesize") or fmt.get("filesize_approx"))
+        ):
             continue
         height = int(fmt["height"]) if fmt.get("height") else None
         key = (height, ext, vcodec in (None, "none"))
@@ -161,9 +168,19 @@ def summarize(info: dict) -> dict:
     formats.sort(key=lambda f: (f["height"] or 0, f["tbr"] or 0), reverse=True)
     formats = formats[:40]
 
-    heights = {f["height"] for f in formats if f["height"]}
+    max_bytes = config.MAX_FILESIZE_MB * 1024 * 1024
+
+    def _fits(fmt: dict) -> bool:
+        size = fmt.get("filesize") or fmt.get("filesize_approx")
+        return not size or size <= max_bytes
+
+    heights = {f["height"] for f in formats if f["height"] and _fits(f)}
     has_audio = any(f["acodec"] not in (None, "none") for f in formats)
-    qualities = ["best"]
+
+    # "best" is the largest format. Offering it when it cannot fit the file cap
+    # makes the default choice fail; leave it out and let the user pick a bucket.
+    largest = next((f for f in formats if f.get("height")), None)
+    qualities = ["best"] if largest is None or _fits(largest) else []
     for bucket in (1080, 720, 480, 360):
         if any(h >= bucket for h in heights):
             qualities.append(f"{bucket}p")
@@ -191,13 +208,22 @@ def _selector(quality: str) -> str:
     return f"bv*[height<={height}]+ba/b[height<={height}]/bv*+ba/b"
 
 
-def _pick_output_file(job_dir: Path) -> Path:
+def _pick_output_file(job_dir: Path, info: dict | None = None) -> Path:
     candidates = [
         p
         for p in job_dir.iterdir()
         if p.is_file() and p.suffix.lower() not in (".part", ".ytdl", ".temp") and not p.name.startswith(".")
     ]
     if not candidates:
+        selected = (info or {}).get("filesize") or (info or {}).get("filesize_approx")
+        limit = config.MAX_FILESIZE_MB * 1024 * 1024
+        if selected and selected > limit:
+            raise DownloadError(
+                "FILE_TOO_LARGE",
+                f"The selected file is {round(selected / (1024 * 1024))} MB, above this server's "
+                f"{config.MAX_FILESIZE_MB} MB limit. Choose a lower quality.",
+                413,
+            )
         raise DownloadError("DOWNLOAD_FAILED", "Download finished but no output file was found.", 502)
     return max(candidates, key=lambda p: p.stat().st_size)
 
@@ -267,7 +293,7 @@ def download(url: str, quality: str, job_dir: Path, on_progress, on_phase) -> di
     if info.get("is_live"):
         raise DownloadError("LIVE_NOT_SUPPORTED", "Live streams are not supported.", 422)
 
-    output = _pick_output_file(job_dir)
+    output = _pick_output_file(job_dir, info)
     size = output.stat().st_size
     if size <= 0:
         raise DownloadError("EMPTY_FILE", "The downloaded file is empty.", 502)

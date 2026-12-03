@@ -221,3 +221,37 @@ def test_validation_error(client):
     response = client.post("/api/v1/jobs", headers=KEY, json={"url": "https://example.com/v", "quality": "8k"})
     assert response.status_code == 422
     assert response.json()["detail"]["code"] == "VALIDATION_ERROR"
+
+
+def test_summarize_keeps_codec_less_formats(monkeypatch):
+    # Archive.org exposes real files with height/size but no codec names.
+    monkeypatch.setattr(config, "MAX_FILESIZE_MB", 100)
+    info = {
+        "title": "Big Buck Bunny",
+        "duration": 596.46,
+        "webpage_url": "https://archive.org/details/BigBuckBunny_124",
+        "formats": [
+            {"format_id": "0", "ext": "ogv", "height": 300, "width": 533, "vcodec": None, "acodec": None,
+             "filesize": 46935223, "protocol": "https"},
+            {"format_id": "1", "ext": "mp4", "height": 360, "width": 640, "vcodec": None, "acodec": None,
+             "filesize": 61878609, "protocol": "https"},
+            {"format_id": "2", "ext": "avi", "height": 720, "width": 1280, "vcodec": None, "acodec": None,
+             "filesize": 332243668, "protocol": "https"},
+        ],
+    }
+    summary = downloader.summarize(info)
+    assert [f["height"] for f in summary["formats"]] == [720, 360, 300]
+    assert "best" not in summary["qualities"]  # the 317 MB AVI exceeds the cap
+    assert "360p" in summary["qualities"]
+    assert "720p" not in summary["qualities"]
+
+
+def test_missing_output_maps_to_file_too_large(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "MAX_FILESIZE_MB", 100)
+    with pytest.raises(downloader.DownloadError) as exc:
+        downloader._pick_output_file(tmp_path, {"filesize": 200 * 1024 * 1024})
+    assert exc.value.code == "FILE_TOO_LARGE"
+
+    with pytest.raises(downloader.DownloadError) as exc:
+        downloader._pick_output_file(tmp_path, {"filesize": 50 * 1024 * 1024})
+    assert exc.value.code == "DOWNLOAD_FAILED"

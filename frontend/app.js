@@ -406,7 +406,7 @@
       option.textContent = quality === "audio" ? t("qualityAudio") : t("quality" + quality.charAt(0).toUpperCase() + quality.slice(1));
       els.quality.appendChild(option);
     }
-    els.quality.value = list.includes(previous) ? previous : "best";
+    els.quality.value = list.includes(previous) ? previous : list[0];
     els.quality.disabled = list.length === 0;
   }
 

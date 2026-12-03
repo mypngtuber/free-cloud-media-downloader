@@ -13,13 +13,13 @@ The Pages workflow reads:
 
 | Variable | Example | Meaning |
 | --- | --- | --- |
-| `API_BASE_URL` | `https://free-cloud-media-downloader.b4a.run` | Backend origin, no `/api` |
+| `API_BASE_URL` | `https://free-cloud-media-downloader.back4.app` | Backend origin, no `/api` |
 | `CLIENT_API_KEY` | `public-demo-key` | Must match the backend |
 
 Set them with the CLI or the GitHub UI:
 
 ```bash
-gh variable set API_BASE_URL --body "https://YOUR-APP.b4a.run"
+gh variable set API_BASE_URL --body "https://YOUR-APP.back4.app"
 gh variable set CLIENT_API_KEY --body "public-demo-key"
 ```
 
@@ -61,7 +61,7 @@ Static hosting only: Pages cannot run Python, yt-dlp, or FFmpeg.
    | `JOB_TTL_MINUTES` | `30` |
 
 7. Deploy. The first build installs FFmpeg and the Python dependencies, so it takes a few
-   minutes. The app URL is `https://YOUR-APP.b4a.run`.
+   minutes. The app URL is `https://YOUR-APP.back4.app`.
 8. Set `API_BASE_URL` to that origin and re-run the Pages workflow.
 
 The free container is small. Keep one concurrent job and the 100 MB file cap; 1080p merges can
@@ -70,8 +70,8 @@ exceed 256 MB.
 Verify:
 
 ```bash
-curl https://YOUR-APP.b4a.run/api/v1/health
-curl -X POST https://YOUR-APP.b4a.run/api/v1/probe \
+curl https://YOUR-APP.back4.app/api/v1/health
+curl -X POST https://YOUR-APP.back4.app/api/v1/probe \
   -H "X-API-Key: public-demo-key" -H "Content-Type: application/json" \
   -d '{"url":"https://archive.org/details/BigBuckBunny_124"}'
 ```

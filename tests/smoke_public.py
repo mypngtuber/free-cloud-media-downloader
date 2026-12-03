@@ -1,6 +1,6 @@
 """Smoke-test a deployed API. Standard library only.
 
-    python tests/smoke_public.py --api https://YOUR-APP.b4a.run
+    python tests/smoke_public.py --api https://YOUR-APP.back4.app
 """
 import argparse
 import json

@@ -11,7 +11,7 @@
 | Job database | SQLite on ephemeral disk | **$0.00** |
 | File storage | Ephemeral disk included with the container | **$0.00** |
 | Download bandwidth | Back4App 100 GB/month transfer | **$0.00** within allowance |
-| Domain | `*.github.io` / `*.b4a.run` subdomain | **$0.00** |
+| Domain | `*.github.io` / `*.back4.app` subdomain | **$0.00** |
 | API | Self-hosted FastAPI | **$0.00** |
 | Proxy service | None used | **$0.00** |
 | CI | GitHub Actions on a public repo | **$0.00** |

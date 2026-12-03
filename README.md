@@ -61,7 +61,7 @@ FFmpeg is not forced onto Cloudflare Workers.
 | CI | GitHub Actions on a public repo |
 | Database | SQLite on the container's ephemeral disk |
 | Storage | Ephemeral disk, files deleted after 30–60 minutes |
-| Domain | `*.github.io` / `*.b4a.run` |
+| Domain | `*.github.io` / `*.back4.app` |
 
 No credit card. No trial. No paid API. No paid proxy. Render is excluded because its free tier
 now asks for card verification, and Hugging Face compute Spaces require a paid plan. Full
@@ -130,7 +130,7 @@ authorized sources for a cloud IP.
 ## API in one minute
 
 ```bash
-API=https://YOUR-APP.b4a.run
+API=https://YOUR-APP.back4.app
 curl -X POST "$API/api/v1/jobs" \
   -H "X-API-Key: public-demo-key" -H "Content-Type: application/json" \
   -d '{"url":"https://archive.org/details/BigBuckBunny_124","quality":"360p"}'

@@ -57,7 +57,7 @@ sources fit comfortably; a 1080p YouTube merge may run out of memory.
 - Ephemeral filesystem: lost on redeploy or restart.
 - No card required; exceeding the free plan means you stop (or upgrade), not a surprise bill.
 - A free container may be restarted or suspended by the platform; jobs are not durable.
-- The app URL is a `*.b4a.run` subdomain with TLS.
+- The app URL is a `*.back4.app` subdomain with TLS.
 
 ### GitHub Actions (CI and optional worker)
 - Public repositories: standard GitHub-hosted runners are free.
