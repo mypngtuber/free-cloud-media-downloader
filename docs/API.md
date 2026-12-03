@@ -1,7 +1,7 @@
 # API reference
 
 Base path: `/api/v1` (local: `http://127.0.0.1:8000/api/v1`, hosted:
-`https://<your-service>.onrender.com/api/v1`).
+`https://<your-app>.b4a.run/api/v1`).
 
 Interactive OpenAPI docs are served by the backend at `/docs`.
 

@@ -1,9 +1,9 @@
 # Free Cloud Media Downloader
 
 A **$0.00/month** cloud media downloader: static frontend on GitHub Pages, FastAPI backend on
-Render Free, and a real yt-dlp + FFmpeg worker. You paste an authorized public URL, a remote
-server downloads and merges it, and you get a temporary download link. Nothing runs on your
-computer or your internet connection.
+Back4App's free Docker tier, and a real yt-dlp + FFmpeg worker. You paste an authorized public
+URL, a remote server downloads and merges it, and you get a temporary download link. Nothing
+runs on your computer or your internet connection.
 
 > For publicly accessible, legally authorized media only. Respect copyright and each
 > platform's terms of service.
@@ -17,7 +17,7 @@ computer or your internet connection.
 | yt-dlp + FFmpeg engine | Verified with real files |
 | Zero-cost architecture | Working (no card, no trial, no paid resource) |
 | GitHub Pages | Automated workflow |
-| Public backend | Requires a one-click free Render deploy |
+| Public backend | Requires a free Back4App sign-in (no card, 2-minute setup) |
 
 ## Features
 
@@ -38,7 +38,7 @@ computer or your internet connection.
 GitHub Pages (static UI)
         │  HTTPS + publishable key
         ▼
-Render Free (FastAPI)
+Back4App Free (FastAPI container)
   ├─ SQLite job store (ephemeral)
   ├─ bounded worker pool
   ├─ yt-dlp + FFmpeg (+ optional Deno)
@@ -57,15 +57,15 @@ FFmpeg is not forced onto Cloudflare Workers.
 | Resource | Free tier |
 | --- | --- |
 | Frontend | GitHub Pages: 1 GB site, 100 GB/month soft bandwidth |
-| Backend | Render Free: 0.1 CPU, 512 MB, 750 h/month, sleeps when idle |
+| Backend | Back4App Free: 0.25 CPU, 256 MB, 100 GB transfer/month |
 | CI | GitHub Actions on a public repo |
-| Database | SQLite on the service's ephemeral disk |
-| Storage | Ephemeral disk, files deleted after 60 minutes |
-| Domain | `*.github.io` / `*.onrender.com` |
+| Database | SQLite on the container's ephemeral disk |
+| Storage | Ephemeral disk, files deleted after 30–60 minutes |
+| Domain | `*.github.io` / `*.b4a.run` |
 
-No credit card. No trial. No paid API. No paid proxy. Full comparison and the rejected
-providers (Oracle, GCP, AWS, Northflank, Hugging Face compute) are in
-[docs/FREE_HOSTING.md](docs/FREE_HOSTING.md). The cost ledger is
+No credit card. No trial. No paid API. No paid proxy. Render is excluded because its free tier
+now asks for card verification, and Hugging Face compute Spaces require a paid plan. Full
+comparison in [docs/FREE_HOSTING.md](docs/FREE_HOSTING.md). The cost ledger is
 [docs/COSTS.md](docs/COSTS.md).
 
 ## Quick start (local)
@@ -89,8 +89,9 @@ python tests/integration_real.py   # real media, needs network
 
 1. Push this repository to GitHub (public).
 2. Settings → Pages → Source: **GitHub Actions**.
-3. Deploy the backend with the Render Blueprint (Free plan, no card):
-   `https://render.com/deploy?repo=https://github.com/OWNER/REPO`
+3. Deploy the backend on Back4App's free Docker tier (no card): connect the repo, select the
+   **Free** plan, port 8000, and set the environment variables listed in
+   [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 4. Set repository variables `API_BASE_URL` and `CLIENT_API_KEY`, then re-run the Pages workflow.
 
 Full instructions: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
@@ -129,7 +130,7 @@ authorized sources for a cloud IP.
 ## API in one minute
 
 ```bash
-API=https://YOUR-SERVICE.onrender.com
+API=https://YOUR-APP.b4a.run
 curl -X POST "$API/api/v1/jobs" \
   -H "X-API-Key: public-demo-key" -H "Content-Type: application/json" \
   -d '{"url":"https://archive.org/details/BigBuckBunny_124","quality":"360p"}'
@@ -150,14 +151,14 @@ tests/               pytest suite + real-media integration script
 .github/workflows/   CI, Pages deployment, cloud-IP diagnostic
 docs/                architecture, hosting, API, deployment, agent guide, costs
 Dockerfile           single-container deployment (FFmpeg + optional Deno)
-render.yaml          free Render Blueprint
 ```
 
 ## Limitations
 
-- Free backend sleeps after 15 minutes idle (cold start ~1 minute).
-- 512 MB RAM: large 1080p merges may fail; lower the quality or the file cap.
-- Ephemeral disk: files and job rows are lost on restart. TTL is 60 minutes by default.
+- 256 MB RAM on the free container: large 1080p merges can run out of memory; the deployment
+  caps jobs at 1 concurrent and files at 100 MB.
+- Ephemeral disk: files and job rows are lost on restart or redeploy. TTL is 30–60 minutes.
+- A free container can be restarted or suspended by the platform at any time.
 - YouTube may reject data-center IPs. This is reported, never hidden.
 - SSRF DNS-rebinding is mitigated by the allowlist, not fully solved.
 - `UPLOADING` exists in the state machine but is unused without object storage.

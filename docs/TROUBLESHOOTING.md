@@ -28,11 +28,11 @@ What to do:
 4. Moving to another cloud provider is **not guaranteed** to fix it. Test the new IP with
    `.github/workflows/cloud-diagnose.yml` before assuming.
 
-## The backend is asleep / first request is slow
+## The backend is slow on the first request
 
-A free Render service sleeps after 15 minutes without inbound traffic. The first request can
-take ~1 minute. The UI shows `NETWORK_ERROR` if the fetch times out. Retry once after a minute,
-or keep a lightweight uptime check. Do not add a paid instance just to avoid sleeping.
+Free containers are small and may be restarted or suspended by the platform. The first request
+after a restart can take ~1 minute. The UI shows `NETWORK_ERROR` if the fetch times out. Retry
+once, or keep a lightweight uptime check. Do not add a paid instance just to avoid this.
 
 ## `NETWORK_ERROR` on the public site
 
@@ -42,8 +42,8 @@ backend origin (no `/api` suffix), then re-run the Pages workflow. Check
 
 ## `401 UNAUTHORIZED`
 
-The `CLIENT_API_KEY` in `frontend/config.js` does not match the backend. On Render the default
-is `public-demo-key` unless you changed it. Re-run the Pages workflow after changing the
+The `CLIENT_API_KEY` in `frontend/config.js` does not match the backend. The default is
+`public-demo-key` unless you changed it. Re-run the Pages workflow after changing the
 repository variable.
 
 ## `429 RATE_LIMITED`
@@ -58,9 +58,9 @@ default 60) or lower `MAX_FILESIZE_MB`. Do not disable cleanup.
 
 ## `502` / `504` / download dies
 
-- 512 MB RAM is tight for 1080p merges. Lower the quality, lower `MAX_FILESIZE_MB`, or use the
-  Docker image on a larger free host.
-- A free service can restart at any time; in-flight jobs become `FAILED` with `INTERRUPTED`.
+- 256 MB RAM is tight for anything above 480p. Lower the quality, lower `MAX_FILESIZE_MB`, or
+  use the Docker image on a larger free host.
+- A free container can restart at any time; in-flight jobs become `FAILED` with `INTERRUPTED`.
 - Check `/api/v1/health` for `ffmpeg: null`.
 
 ## `ffmpeg` missing

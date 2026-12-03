@@ -1,8 +1,11 @@
 # Deployment
 
-The reference deployment is **GitHub Pages (frontend) + Render Free (backend)**. Everything
-below is free and requires no credit card. The backend also serves the frontend, so Render
-alone gives a working site.
+The reference deployment is **GitHub Pages (frontend) + Back4App Web Deployment Free**
+(backend). Everything below is free and requires **no credit card**. The backend also serves
+the frontend, so the container alone gives a working site.
+
+> Render's free tier is **not** used: its dashboard now asks for card verification, so it does
+> not meet the $0 / no-card rule. Hugging Face compute Spaces now require a paid plan.
 
 ## 0. Repository variables
 
@@ -10,13 +13,13 @@ The Pages workflow reads:
 
 | Variable | Example | Meaning |
 | --- | --- | --- |
-| `API_BASE_URL` | `https://free-cloud-media-downloader.onrender.com` | Backend origin, no `/api` |
+| `API_BASE_URL` | `https://free-cloud-media-downloader.b4a.run` | Backend origin, no `/api` |
 | `CLIENT_API_KEY` | `public-demo-key` | Must match the backend |
 
 Set them with the CLI or the GitHub UI:
 
 ```bash
-gh variable set API_BASE_URL --body "https://YOUR-SERVICE.onrender.com"
+gh variable set API_BASE_URL --body "https://YOUR-APP.b4a.run"
 gh variable set CLIENT_API_KEY --body "public-demo-key"
 ```
 
@@ -37,29 +40,38 @@ https://OWNER.github.io/REPO/
 
 Static hosting only: Pages cannot run Python, yt-dlp, or FFmpeg.
 
-## 2. Deploy the backend on Render Free
+## 2. Deploy the backend on Back4App (free, no card)
 
-Use the Blueprint in `render.yaml`:
+1. Sign up at <https://www.back4app.com/> with GitHub or email. No payment method is requested.
+2. In the dashboard choose **Web Deployment** (Containers) → **Create new app**.
+3. Connect GitHub and select `OWNER/free-cloud-media-downloader`, branch `main`, root `/`.
+4. Confirm the Dockerfile is detected. Port **8000** (it matches `EXPOSE 8000`; you can also
+   type it in the app settings).
+5. Select the **Free** plan (0.25 CPU / 256 MB).
+6. Add these environment variables:
 
-```
-https://render.com/deploy?repo=https://github.com/OWNER/REPO
-```
+   | Variable | Value |
+   | --- | --- |
+   | `CLIENT_API_KEY` | `public-demo-key` |
+   | `CORS_ORIGINS` | `https://OWNER.github.io` |
+   | `DATA_DIR` | `/tmp/data` |
+   | `MAX_CONCURRENT_JOBS` | `1` |
+   | `MAX_FILESIZE_MB` | `100` |
+   | `MAX_DURATION_SECONDS` | `3600` |
+   | `JOB_TTL_MINUTES` | `30` |
 
-1. Sign in with GitHub (no card).
-2. Choose the **Free** instance type.
-3. Apply. Render builds `pip install -r backend/requirements.txt` and starts
-   `uvicorn backend.main:app`.
-4. Copy the service URL, e.g. `https://free-cloud-media-downloader.onrender.com`.
-5. Set `API_BASE_URL` to that origin and re-run the Pages workflow.
+7. Deploy. The first build installs FFmpeg and the Python dependencies, so it takes a few
+   minutes. The app URL is `https://YOUR-APP.b4a.run`.
+8. Set `API_BASE_URL` to that origin and re-run the Pages workflow.
 
-The free instance has 0.1 CPU / 512 MB RAM and sleeps after 15 minutes idle. Keep
-`MAX_FILESIZE_MB` at 150–200 and expect slower 1080p merges.
+The free container is small. Keep one concurrent job and the 100 MB file cap; 1080p merges can
+exceed 256 MB.
 
 Verify:
 
 ```bash
-curl https://YOUR-SERVICE.onrender.com/api/v1/health
-curl -X POST https://YOUR-SERVICE.onrender.com/api/v1/probe \
+curl https://YOUR-APP.b4a.run/api/v1/health
+curl -X POST https://YOUR-APP.b4a.run/api/v1/probe \
   -H "X-API-Key: public-demo-key" -H "Content-Type: application/json" \
   -d '{"url":"https://archive.org/details/BigBuckBunny_124"}'
 ```
@@ -96,9 +108,10 @@ Then enable Pages and run the workflows. CI runs on every push.
 ## Rollback
 
 Every Pages deployment is an artifact. Re-run an older successful workflow from the Actions
-tab. Render keeps the two most recent deploys and supports rollback in the dashboard.
+tab. Back4App keeps previous deployments and can redeploy an earlier commit from the app's
+deployment history.
 
 ## What not to enable
 
-Do not add R2, D1, a paid Render instance, a custom domain, or a proxy service. They are not
-needed for this build and would create billing/credential surface.
+Do not add R2, D1, a paid instance, a custom domain, or a proxy service. They are not needed for
+this build and would create billing/credential surface.
