@@ -1,0 +1,172 @@
+# Free Cloud Media Downloader
+
+A **$0.00/month** cloud media downloader: static frontend on GitHub Pages, FastAPI backend on
+Render Free, and a real yt-dlp + FFmpeg worker. You paste an authorized public URL, a remote
+server downloads and merges it, and you get a temporary download link. Nothing runs on your
+computer or your internet connection.
+
+> For publicly accessible, legally authorized media only. Respect copyright and each
+> platform's terms of service.
+
+## Status
+
+| Piece | State |
+| --- | --- |
+| Frontend (EN + AR/RTL, dark, responsive) | Working |
+| FastAPI API + job lifecycle | Working; 9/9 tests pass |
+| yt-dlp + FFmpeg engine | Verified with real files |
+| Zero-cost architecture | Working (no card, no trial, no paid resource) |
+| GitHub Pages | Automated workflow |
+| Public backend | Requires a one-click free Render deploy |
+
+## Features
+
+- URL input, platform detection, real metadata/thumbnail preview.
+- Only formats the source actually offers; no invented qualities.
+- Qualities: best, 1080p, 720p, 480p, 360p, audio (M4A).
+- Real job progress from yt-dlp (percent, speed, ETA) — never simulated.
+- Statuses: `QUEUED`, `PROCESSING`, `DOWNLOADING`, `MERGING`, `COMPLETED`, `FAILED`, `EXPIRED`.
+- Temporary storage with automatic expiry and cleanup.
+- English/Arabic UI with full RTL support.
+- Stable element IDs and an API, documented for browser agents (Instinct).
+- Allowlist, SSRF guard, API key, rate limits, size/duration caps, path checks.
+- No secrets in the frontend, no `.env` in Git.
+
+## Architecture
+
+```
+GitHub Pages (static UI)
+        │  HTTPS + publishable key
+        ▼
+Render Free (FastAPI)
+  ├─ SQLite job store (ephemeral)
+  ├─ bounded worker pool
+  ├─ yt-dlp + FFmpeg (+ optional Deno)
+  ├─ temp file storage + cleanup
+  └─ streams the finished file
+        │
+        ▼
+Authorized media host (YouTube, Archive.org, …)
+```
+
+Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the state machine, security model, and why
+FFmpeg is not forced onto Cloudflare Workers.
+
+## Why it is genuinely free
+
+| Resource | Free tier |
+| --- | --- |
+| Frontend | GitHub Pages: 1 GB site, 100 GB/month soft bandwidth |
+| Backend | Render Free: 0.1 CPU, 512 MB, 750 h/month, sleeps when idle |
+| CI | GitHub Actions on a public repo |
+| Database | SQLite on the service's ephemeral disk |
+| Storage | Ephemeral disk, files deleted after 60 minutes |
+| Domain | `*.github.io` / `*.onrender.com` |
+
+No credit card. No trial. No paid API. No paid proxy. Full comparison and the rejected
+providers (Oracle, GCP, AWS, Northflank, Hugging Face compute) are in
+[docs/FREE_HOSTING.md](docs/FREE_HOSTING.md). The cost ledger is
+[docs/COSTS.md](docs/COSTS.md).
+
+## Quick start (local)
+
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate  ·  Linux/macOS: source .venv/bin/activate
+pip install -r backend/requirements.txt
+uvicorn backend.main:app --port 8000
+```
+
+Open <http://127.0.0.1:8000/>. Health: `/api/v1/health`. OpenAPI: `/docs`.
+
+```bash
+pip install -r backend/requirements-dev.txt
+pytest              # 9 tests, offline
+python tests/integration_real.py   # real media, needs network
+```
+
+## Deploy
+
+1. Push this repository to GitHub (public).
+2. Settings → Pages → Source: **GitHub Actions**.
+3. Deploy the backend with the Render Blueprint (Free plan, no card):
+   `https://render.com/deploy?repo=https://github.com/OWNER/REPO`
+4. Set repository variables `API_BASE_URL` and `CLIENT_API_KEY`, then re-run the Pages workflow.
+
+Full instructions: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Real test results
+
+Run on a residential IP on 2026-12-03 (same engine that ships here):
+
+| Source | Result | File | Verified |
+| --- | --- | --- | --- |
+| Archive.org (Big Buck Bunny, CC) | `COMPLETED` in 49.8 s | 61,878,609 bytes | `ftyp` MP4 magic; H.264 640×360 via ffprobe |
+| YouTube (Blender, CC-BY) | `COMPLETED` in 20.6 s | 25,581,751 bytes | `ftyp` MP4 magic; AV1 640×360 via ffprobe |
+| API suite | 9 passed | — | auth, validation, SSRF, job lifecycle, expiry, rate limit, delete |
+
+## YouTube: the honest part
+
+YouTube sometimes answers a cloud IP with **“Sign in to confirm you're not a bot.”** The
+original failure came from an AWS data-center IP. This project does not rotate proxies, reuse
+cookies, or bypass CAPTCHA. When the source refuses the server, the job fails with
+`YOUTUBE_ACCESS_BLOCKED` and the UI says so.
+
+The downloader itself is proven: a Creative Commons YouTube video downloaded and merged
+successfully from a residential IP. Whether YouTube accepts the deployed cloud IP is a
+source-side decision and can change. Test it with
+`.github/workflows/cloud-diagnose.yml`; do not assume another provider fixes it.
+
+Archive.org, Blender, Wikimedia, and direct files on allowlisted hosts are the reliable
+authorized sources for a cloud IP.
+
+## API in one minute
+
+```bash
+API=https://YOUR-SERVICE.onrender.com
+curl -X POST "$API/api/v1/jobs" \
+  -H "X-API-Key: public-demo-key" -H "Content-Type: application/json" \
+  -d '{"url":"https://archive.org/details/BigBuckBunny_124","quality":"360p"}'
+
+curl "$API/api/v1/jobs/JOB_ID" -H "X-API-Key: public-demo-key"
+curl -L "$API/api/v1/jobs/JOB_ID/download?key=public-demo-key" -o media.mp4
+```
+
+Endpoints, errors, and limits: [docs/API.md](docs/API.md).
+Agent flow and selectors: [docs/INSTINCT_INTEGRATION.md](docs/INSTINCT_INTEGRATION.md).
+
+## Project layout
+
+```
+frontend/            HTML + CSS + vanilla JS (EN/AR, RTL)
+backend/             FastAPI app, services, SQLite, storage, CLI worker
+tests/               pytest suite + real-media integration script
+.github/workflows/   CI, Pages deployment, cloud-IP diagnostic
+docs/                architecture, hosting, API, deployment, agent guide, costs
+Dockerfile           single-container deployment (FFmpeg + optional Deno)
+render.yaml          free Render Blueprint
+```
+
+## Limitations
+
+- Free backend sleeps after 15 minutes idle (cold start ~1 minute).
+- 512 MB RAM: large 1080p merges may fail; lower the quality or the file cap.
+- Ephemeral disk: files and job rows are lost on restart. TTL is 60 minutes by default.
+- YouTube may reject data-center IPs. This is reported, never hidden.
+- SSRF DNS-rebinding is mitigated by the allowlist, not fully solved.
+- `UPLOADING` exists in the state machine but is unused without object storage.
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Free hosting comparison](docs/FREE_HOSTING.md)
+- [Installation](docs/INSTALLATION.md)
+- [Deployment](docs/DEPLOYMENT.md)
+- [API](docs/API.md)
+- [Instinct integration](docs/INSTINCT_INTEGRATION.md)
+- [Troubleshooting](docs/TROUBLESHOOTING.md)
+- [Costs](docs/COSTS.md)
+
+## License
+
+MIT. See [LICENSE](LICENSE).

@@ -1,0 +1,28 @@
+name: Cloud IP compatibility diagnostic
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install yt-dlp
+        run: pip install yt-dlp
+      - name: Test authorized media from this cloud IP
+        run: bash scripts/cloud_diagnose.sh
+      - name: Upload diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloud-diagnostic
+          path: diag/*.txt
+          retention-days: 7

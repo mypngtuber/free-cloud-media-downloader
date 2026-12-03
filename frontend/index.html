@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Free, zero-cost cloud media downloader for authorized public media. Runs entirely on free infrastructure.">
+  <meta name="color-scheme" content="dark">
+  <title>Free Cloud Media Downloader</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f172a'/><path d='M16 7v12m0 0 4.5-4.5M16 19l-4.5-4.5M9 24h14' stroke='%2338bdf8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/></svg>">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="32" height="32"><rect width="32" height="32" rx="8" fill="#0b1220"/><path d="M16 7v12m0 0 4.5-4.5M16 19l-4.5-4.5M9 24h14" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+        </span>
+        <span class="brand-text">
+          <strong data-i18n="appName">Free Cloud Media Downloader</strong>
+          <small data-i18n="tagline">Zero-cost · cloud worker · authorized media</small>
+        </span>
+      </div>
+      <button id="lang-toggle" class="btn btn-ghost" type="button" aria-label="Switch language">
+        <span aria-hidden="true">🌐</span> <span id="lang-label">العربية</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <section class="hero" aria-labelledby="hero-title">
+      <h1 id="hero-title" data-i18n="heroTitle">Download public media from the cloud.</h1>
+      <p data-i18n="heroSubtitle">Paste an authorized public link. A free cloud worker downloads it, then gives you a temporary link. No local processing, no paid services.</p>
+      <p class="hero-note" data-i18n="heroNote">The download runs on a free cloud server, not on your computer or internet connection.</p>
+    </section>
+
+    <section class="card" aria-labelledby="form-title">
+      <h2 id="form-title" class="visually-hidden" data-i18n="downloadForm">Download form</h2>
+      <form id="download-form" novalidate>
+        <div class="field">
+          <label for="media-url" data-i18n="urlLabel">Media URL</label>
+          <div class="input-row">
+            <input id="media-url" name="url" type="url" inputmode="url" autocomplete="off"
+                   spellcheck="false" maxlength="2048" placeholder="https://www.youtube.com/watch?v=…"
+                   data-i18n-placeholder="urlPlaceholder" aria-describedby="url-help" required>
+            <span id="platform-badge" class="badge" hidden></span>
+          </div>
+          <p id="url-help" class="help" data-i18n="urlHelp">Authorized sources only: YouTube, Archive.org, Blender, Wikimedia, Vimeo, SoundCloud, Dailymotion and direct media links on those hosts.</p>
+        </div>
+
+        <div class="field field-inline">
+          <label for="quality-select" data-i18n="qualityLabel">Quality</label>
+          <select id="quality-select" name="quality" disabled>
+            <option value="best" data-i18n="qualityBest">Best available</option>
+          </select>
+          <button id="preview-btn" class="btn btn-secondary" type="button" disabled data-i18n="preview">Preview</button>
+          <button id="download-btn" class="btn btn-primary" type="submit" data-i18n="download">Download media</button>
+        </div>
+      </form>
+      <p id="error-message" class="error" role="alert" hidden></p>
+      <p id="status-region" class="sr-status" aria-live="polite"></p>
+    </section>
+
+    <section id="preview-card" class="card" aria-labelledby="preview-title" hidden>
+      <div class="preview-grid">
+        <div class="thumb-wrap">
+          <img id="media-thumbnail" alt="" width="320" height="180" loading="lazy" referrerpolicy="no-referrer">
+        </div>
+        <div class="preview-body">
+          <h2 id="preview-title" data-i18n="previewTitle">Media preview</h2>
+          <p id="media-title" class="media-title"></p>
+          <dl class="meta">
+            <div><dt data-i18n="duration">Duration</dt><dd id="media-duration">—</dd></div>
+            <div><dt data-i18n="source">Source</dt><dd id="media-source">—</dd></div>
+            <div><dt data-i18n="availableQualities">Available qualities</dt><dd id="media-qualities">—</dd></div>
+          </dl>
+          <details id="formats-details" class="formats">
+            <summary data-i18n="availableFormats">Available formats</summary>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="format">Format</th>
+                    <th data-i18n="type">Type</th>
+                    <th data-i18n="size">Size</th>
+                  </tr>
+                </thead>
+                <tbody id="media-formats"></tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section id="job-card" class="card" aria-labelledby="job-title" hidden>
+      <div class="job-head">
+        <h2 id="job-title" data-i18n="jobTitle">Download job</h2>
+        <span id="job-status" class="status status-queued">QUEUED</span>
+      </div>
+      <p id="job-media-title" class="media-title"></p>
+      <div id="job-progress-wrap" class="progress-wrap" hidden>
+        <div id="job-progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span id="job-progress-bar" class="progress-bar" style="width:0%"></span>
+        </div>
+        <p id="job-progress-text" class="progress-text"></p>
+      </div>
+      <p id="job-message" class="job-message" aria-live="polite"></p>
+      <p id="job-error" class="error" role="alert" hidden></p>
+      <p id="job-expiry" class="help" hidden></p>
+      <div class="job-actions">
+        <a id="download-link" class="btn btn-primary" href="#" download hidden data-i18n="downloadFile">Download file</a>
+        <button id="new-job-btn" class="btn btn-secondary" type="button" data-i18n="newJob">Start another</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="recent-title">
+      <div class="recent-head">
+        <h2 id="recent-title" data-i18n="recentJobs">Recent jobs</h2>
+        <button id="clear-recent" class="btn btn-ghost btn-small" type="button" data-i18n="clear">Clear</button>
+      </div>
+      <p id="recent-empty" class="help" data-i18n="noRecent">No jobs yet in this browser.</p>
+      <ul id="recent-jobs" class="recent-list"></ul>
+    </section>
+
+    <section class="info-grid">
+      <article class="card info-card">
+        <h2 data-i18n="freeTitle">Why is it free?</h2>
+        <p data-i18n="freeBody">Frontend on GitHub Pages, API on a free web-service tier, and no paid storage or database. Temporary files are deleted automatically.</p>
+      </article>
+      <article class="card info-card">
+        <h2 data-i18n="limitsTitle">Honest limits</h2>
+        <p data-i18n="limitsBody">Free servers are small and may sleep. YouTube can reject data-center IPs; when that happens the app reports YOUTUBE_ACCESS_BLOCKED instead of pretending to succeed.</p>
+      </article>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p data-i18n="footerNote">For publicly accessible and legally authorized media only. Respect copyright and each platform's terms.</p>
+      <p><a id="repo-link" href="https://github.com/mypngtuber/free-cloud-media-downloader" rel="noopener">GitHub</a> · <a href="https://github.com/mypngtuber/free-cloud-media-downloader/blob/main/docs/API.md" data-i18n="apiDocs">API docs</a></p>
+    </div>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
